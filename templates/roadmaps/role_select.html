@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block title %}Choose Role - DevPath{% endblock %}
+
+{% block content %}
+<style>
+
+  /* ── Header ── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: .25rem;
+  }
+
+  .page-header p {
+    color: var(--text-dim);
+    font-size: .88rem;
+  }
+
+  /* ── Roles grid ── */
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  /* hidden radio */
+  .role-radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* clickable card label */
+  .role-label {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    cursor: pointer;
+    position: relative;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+    height: 100%;
+    user-select: none;
+  }
+
+  .role-label:hover {
+    border-color: rgba(139,92,246,0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(0,0,0,0.35);
+  }
+
+  /* selected state — toggled via JS */
+  .role-label.selected {
+    border-color: var(--purple-500);
+    box-shadow: 0 0 0 1px rgba(139,92,246,0.3), 0 10px 36px rgba(0,0,0,0.4);
+  }
+
+  /* check circle top-right */
+  .role-check {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg-raised);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+    font-size: .65rem;
+    color: transparent;
+    flex-shrink: 0;
+  }
+
+  .role-label.selected .role-check {
+    background: var(--purple-600);
+    border-color: var(--purple-400);
+    color: #fff;
+  }
+
+  /* currently active path pill */
+  .current-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.3);
+    color: #fcd34d;
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    margin-bottom: .75rem;
+    align-self: flex-start;
+  }
+
+  .role-icons {
+    font-size: 1.35rem;
+    display: flex;
+    gap: 5px;
+    margin-bottom: .85rem;
+  }
+
+  .role-name {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: .4rem;
+    padding-right: 2rem; /* avoid overlapping check circle */
+  }
+
+  .role-summary {
+    color: var(--text-dim);
+    font-size: .82rem;
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .role-desc {
+    color: var(--text-dim);
+    font-size: .78rem;
+    line-height: 1.6;
+    margin-top: .5rem;
+  }
+
+  /* tech tags */
+  .role-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 1rem;
+    padding-top: .85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .tech-tag {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: .68rem;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+  }
+
+  /* ── Submit bar ── */
+  .submit-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .submit-note {
+    font-size: .8rem;
+    color: var(--muted);
+  }
+
+  .btn-start {
+    padding: 13px 32px;
+    font-size: .95rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    background: var(--purple-600);
+    color: #fff;
+    border: none;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 0 20px var(--purple-glow);
+    transition: background .2s, transform .15s, box-shadow .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-start:hover {
+    background: var(--purple-500);
+    transform: translateY(-1px);
+    box-shadow: 0 0 32px var(--purple-glow);
+  }
+
+  .btn-start:active { transform: none; }
+
+</style>
+
+<!-- Page header -->
+<div class="page-header animate-in">
+  <div>
+    <h1>Select your path</h1>
+    <p>Not sure what to become? Read the summaries and pick the role that excites you most.</p>
+  </div>
+  <a class="btn btn-ghost" href="{% url 'dashboard' %}">Dashboard →</a>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="roles-grid animate-in delay-1">
+    {% for role in roles %}
+      <div>
+        <!-- hidden radio -->
+        <input
+          class="role-radio"
+          type="radio"
+          name="role_id"
+          id="role_{{ role.id }}"
+          value="{{ role.id }}"
+          {% if role.id == current_role_id %}checked{% endif %}
+          required
+        />
+
+        <!-- visible card -->
+        <label
+          class="role-label {% if role.id == current_role_id %}selected{% endif %}"
+          for="role_{{ role.id }}"
+          id="label_{{ role.id }}"
+        >
+          <!-- check indicator -->
+          <div class="role-check">✓</div>
+
+          <!-- current path badge -->
+          {% if role.id == current_role_id %}
+            <div class="current-pill">⚡ Current path</div>
+          {% endif %}
+
+          <!-- icons -->
+          <div class="role-icons">
+            {% if 'Full' in role.name %}
+              🌐 ⚛️ 🗄️
+            {% elif 'Python' in role.name %}
+              🐍 ⚙️
+            {% elif 'Back' in role.name %}
+              ⚙️ 🗄️
+            {% else %}
+              🎨 ⚛️
+            {% endif %}
+          </div>
+
+          <div class="role-name">{{ role.name }}</div>
+
+          {% if role.summary %}
+            <div class="role-summary">{{ role.summary }}</div>
+          {% endif %}
+
+          {% if role.description %}
+            <div class="role-desc">{{ role.description }}</div>
+          {% endif %}
+
+          <!-- tech tags -->
+          <div class="role-tags">
+            {% if 'Full' in role.name %}
+              <span class="tech-tag">HTML</span>
+              <span class="tech-tag">CSS</span>
+              <span class="tech-tag">JS</span>
+              <span class="tech-tag">React</span>
+              <span class="tech-tag">Node</span>
+              <span class="tech-tag">SQL</span>
+            {% elif 'Python' in role.name %}
+              <span class="tech-tag">Python</span>
+              <span class="tech-tag">Django</span>
+              <span class="tech-tag">SQL</span>
+            {% elif 'Back' in role.name %}
+              <span class="tech-tag">JS</span>
+              <span class="tech-tag">Node</span>
+              <span class="tech-tag">Express</span>
+              <span class="tech-tag">SQL</span>
+            {% else %}
+              <span class="tech-tag">HTML</span>
+              <span class="tech-tag">CSS</span>
+              <span class="tech-tag">JS</span>
+              <span class="tech-tag">React</span>
+            {% endif %}
+          </div>
+
+        </label>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Submit -->
+  <div class="submit-bar animate-in delay-2">
+    <button class="btn-start" type="submit">
+      Start roadmap →
+    </button>
+    <span class="submit-note">Your previous progress will be saved if you switch paths.</span>
+  </div>
+
+</form>
+
+<script>
+  // Sync visual selected state when radio changes
+  document.querySelectorAll('.role-radio').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      document.querySelectorAll('.role-label').forEach(function(l) {
+        l.classList.remove('selected');
+      });
+      document.getElementById('label_' + radio.value).classList.add('selected');
+    });
+  });
+</script>
+
+{% endblock %}

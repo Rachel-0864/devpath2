@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Logged Out - DevPath{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 2rem; max-width: 500px; margin: 0 auto;">
+  <h1 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; color: var(--purple-400);">
+    You've been logged out
+  </h1>
+  <p style="color: var(--text-dim); font-size: 1rem; margin-bottom: 2rem;">
+    Thanks for learning with DevPath! Come back anytime to continue your progress.
+  </p>
+  
+  <div style="display: flex; gap: 1rem; justify-content: center;">
+    <a href="{% url 'login' %}" class="btn btn-primary">Login Again</a>
+    <a href="{% url 'home' %}" class="btn btn-outline">Home</a>
+  </div>
+</div>
+
+{% endblock %}

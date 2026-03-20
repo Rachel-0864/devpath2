@@ -1,0 +1,434 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ role.name }} Roadmap - DevPath{% endblock %}
+{% block bn_learn %}active{% endblock %}
+
+{% block content %}
+<style>
+
+  /* ── Header ── */
+  .roadmap-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .roadmap-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: .2rem;
+  }
+
+  .roadmap-header p {
+    color: var(--text-dim);
+    font-size: .85rem;
+  }
+
+  /* circular % ring */
+  .pct-ring {
+    flex-shrink: 0;
+    width: 68px; height: 68px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: .9rem;
+    color: var(--purple-400);
+    background: conic-gradient(
+      var(--purple-500) calc({{ percent }} * 1%),
+      var(--bg-raised) 0deg
+    );
+    position: relative;
+  }
+
+  .pct-ring::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    background: var(--bg-deep);
+    border-radius: 50%;
+  }
+
+  .pct-ring span { position: relative; z-index: 1; }
+
+  /* progress bar */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .progress-row .progress-track { flex: 1; height: 10px; }
+
+  .progress-row .steps-label {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Node path layout ── */
+  .node-path {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* level label between nodes */
+  .level-label {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 1.25rem 0 .5rem;
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+  }
+
+  .level-label::before,
+  .level-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* connector between nodes */
+  .node-connector {
+    width: 3px;
+    height: 32px;
+    border-radius: 99px;
+    background: var(--border);
+  }
+
+  .node-connector.done { background: var(--purple-500); }
+
+  /* row that holds icon + card */
+  .node-row {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  /* alternate card left/right */
+  .node-row.even { flex-direction: row-reverse; }
+
+  /* node icon button */
+  .node-icon {
+    flex-shrink: 0;
+    margin-top: 1.25rem;
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+    transition: all .25s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .node-icon.done {
+    background: var(--purple-600);
+    border-color: var(--purple-400);
+    box-shadow: 0 0 22px var(--purple-glow);
+    color: #fff;
+    font-size: 1.1rem;
+  }
+
+  .node-icon.active {
+    background: var(--bg-raised);
+    border-color: var(--purple-500);
+    box-shadow: 0 0 0 5px rgba(139,92,246,0.18);
+    animation: pulse-glow 2s ease-in-out infinite;
+    color: var(--purple-400);
+  }
+
+  .node-icon.locked {
+    opacity: .4;
+    filter: grayscale(1);
+  }
+
+  /* card */
+  .node-card {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin: .75rem 0;
+    transition: border-color .25s, box-shadow .25s;
+  }
+
+  .node-card.active {
+    border-color: var(--purple-500);
+    box-shadow: 0 0 0 1px rgba(139,92,246,0.2), 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .node-card.done { opacity: .65; }
+
+  .node-card.locked { opacity: .5; }
+
+  .node-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .5rem;
+  }
+
+  .node-card-title {
+    font-weight: 700;
+    font-size: .98rem;
+    margin-bottom: .2rem;
+  }
+
+  .node-card-desc {
+    color: var(--text-dim);
+    font-size: .82rem;
+    line-height: 1.6;
+  }
+
+  .locked-msg {
+    margin-top: .75rem;
+    font-size: .8rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  /* ── Resource section inside active card ── */
+  .resources-section {
+    margin-top: 1.1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .resources-heading {
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: .65rem;
+  }
+
+  .resource-list {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .resource-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: .8rem 1rem;
+    transition: border-color .2s;
+  }
+
+  .resource-item:hover { border-color: rgba(139,92,246,0.3); }
+
+  .resource-item.r-done {
+    opacity: .6;
+    border-color: rgba(16,185,129,0.2);
+  }
+
+  .resource-info { flex: 1; min-width: 0; }
+
+  .resource-title {
+    font-size: .88rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-bottom: .2rem;
+  }
+
+  .resource-meta {
+    font-size: .75rem;
+    color: var(--muted);
+  }
+
+  .resource-meta a {
+    color: var(--purple-400);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .resource-meta a:hover { text-decoration: underline; }
+
+  .btn-mark {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    font-size: .78rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+
+  .btn-mark.todo {
+    background: rgba(16,185,129,0.15);
+    color: #34d399;
+    border: 1px solid rgba(16,185,129,0.3);
+  }
+
+  .btn-mark.todo:hover {
+    background: rgba(16,185,129,0.25);
+  }
+
+  .btn-mark.done-btn {
+    background: var(--bg-card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+
+</style>
+
+<!-- Header -->
+<div class="roadmap-header animate-in">
+  <div>
+    <h1>{{ role.name }}</h1>
+    <p>Complete required resources to unlock the next step.</p>
+  </div>
+  <div class="pct-ring">
+    <span>{{ percent }}%</span>
+  </div>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-row animate-in delay-1">
+  <div class="progress-track">
+    <div class="progress-fill" style="width: {{ percent }}%"></div>
+  </div>
+  <div class="steps-label">{{ completed_steps }}/{{ total_steps }}</div>
+</div>
+
+<!-- Node path -->
+<div class="node-path animate-in delay-2">
+  {% for p in progress %}
+
+    <!-- level divider -->
+    <div class="level-label">{{ p.step.level }}</div>
+
+    <!-- connector line (skip first) -->
+    {% if not forloop.first %}
+      <div class="node-connector {% if p.completed %}done{% endif %}"></div>
+    {% endif %}
+
+    <!-- node row: even rows flip direction -->
+    <div class="node-row {% if forloop.counter|divisibleby:2 %}even{% endif %}">
+
+      <!-- icon -->
+      <div class="node-icon {% if p.completed %}done{% elif p.unlocked %}active{% else %}locked{% endif %}">
+        {% if p.completed %}✓{% elif p.unlocked %}▶{% else %}🔒{% endif %}
+      </div>
+
+      <!-- card -->
+      <div class="node-card {% if p.completed %}done{% elif p.unlocked %}active{% else %}locked{% endif %}">
+
+        <div class="node-card-top">
+          <div>
+            <div class="node-card-title">{{ p.step.title }}</div>
+            {% if p.step.description %}
+              <div class="node-card-desc">{{ p.step.description }}</div>
+            {% endif %}
+          </div>
+
+          {% if p.completed %}
+            <span class="badge badge-success">✓ Done</span>
+          {% elif p.unlocked %}
+            <span class="badge badge-purple">▶ Active</span>
+          {% else %}
+            <span class="badge badge-muted">🔒 Locked</span>
+          {% endif %}
+        </div>
+
+        <!-- assessments shown when step is completed -->
+        {% if p.completed %}
+          <div class="resources-section">
+            <div class="resources-heading">📝 Assessments</div>
+            <div style="margin-bottom: 1rem;">
+              <a href="{% url 'assessment_list' p.step.id %}" class="btn btn-outline btn-sm">
+                Take Assessment
+              </a>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- resources shown only when step is active -->
+        {% if p.unlocked and not p.completed %}
+          <div class="resources-section">
+            <div class="resources-heading">Required resources</div>
+            <div class="resource-list">
+              {% for sr in p.required_resources %}
+                <div class="resource-item {% if sr.completed %}r-done{% endif %}">
+                  <div class="resource-info">
+                    <div class="resource-title">
+                      {{ sr.resource.title }}
+                      {% if sr.completed %}
+                        <span class="badge badge-success">Done</span>
+                      {% endif %}
+                    </div>
+                    <div class="resource-meta">
+                      {{ sr.resource.get_resource_type_display }}
+                      {% if sr.resource.estimated_minutes %}
+                        &middot; ~{{ sr.resource.estimated_minutes }} min
+                      {% endif %}
+                      &middot; <a href="{{ sr.resource.url }}" target="_blank" rel="noopener">Open link ↗</a>
+                    </div>
+                  </div>
+
+                  <form method="post" action="{% url 'complete_resource' sr.resource.id %}">
+                    {% csrf_token %}
+                    {% if sr.completed %}
+                      <button class="btn-mark done-btn" type="button" disabled>Completed</button>
+                    {% else %}
+                      <button class="btn-mark todo" type="submit">Mark done</button>
+                    {% endif %}
+                  </form>
+                </div>
+              {% empty %}
+                <div style="color:var(--muted);font-size:.82rem;">No resources for this step.</div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- locked message -->
+        {% if not p.unlocked %}
+          <div class="locked-msg">
+            <span>🔒</span> Complete the previous step to unlock this section.
+          </div>
+        {% endif %}
+
+      </div><!-- /node-card -->
+    </div><!-- /node-row -->
+
+  {% endfor %}
+</div><!-- /node-path -->
+
+{% endblock %}

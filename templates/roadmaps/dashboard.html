@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - DevPath{% endblock %}
+{% block bn_profile %}active{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Header ── */
+  .dash-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .dash-header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: .25rem;
+  }
+
+  .dash-header p {
+    color: var(--text-dim);
+    font-size: .88rem;
+  }
+
+  /* ── Stats row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--purple-400);
+    line-height: 1;
+    margin-bottom: .3rem;
+  }
+
+  .stat-lbl {
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+  }
+
+  /* ── Progress bar ── */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .progress-row .progress-track { flex: 1; }
+
+  .progress-row .pct-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem;
+    font-weight: 700;
+    color: var(--purple-400);
+    white-space: nowrap;
+  }
+
+  /* ── Section title ── */
+  .section-label {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .75rem;
+    margin-top: 2rem;
+  }
+
+  /* ── Next step card ── */
+  .next-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(139,92,246,0.45);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 0 0 1px rgba(139,92,246,0.12), 0 8px 32px rgba(0,0,0,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .next-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--purple-600), var(--purple-400));
+  }
+
+  .next-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .75rem;
+  }
+
+  .next-eyebrow {
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--purple-400);
+    margin-bottom: .3rem;
+  }
+
+  .next-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: .4rem;
+  }
+
+  .next-desc {
+    color: var(--text-dim);
+    font-size: .85rem;
+    line-height: 1.6;
+  }
+
+  .resource-links {
+    margin-top: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .resource-link-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: .7rem 1rem;
+    text-decoration: none;
+    color: var(--text);
+    font-size: .85rem;
+    font-weight: 600;
+    transition: border-color .2s, color .2s;
+  }
+
+  .resource-link-item:hover {
+    border-color: var(--purple-500);
+    color: var(--purple-400);
+  }
+
+  .resource-link-item .r-arrow {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: .8rem;
+  }
+
+  /* ── Achievements ── */
+  .ach-list {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+  }
+
+  .ach-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    transition: border-color .2s;
+  }
+
+  .ach-item.unlocked {
+    border-color: rgba(16,185,129,0.3);
+  }
+
+  .ach-icon {
+    width: 42px; height: 42px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--bg-raised);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  .ach-item.unlocked .ach-icon {
+    background: rgba(16,185,129,0.12);
+  }
+
+  .ach-item.locked .ach-icon {
+    opacity: .5;
+    filter: grayscale(1);
+  }
+
+  .ach-body { flex: 1; min-width: 0; }
+
+  .ach-title {
+    font-weight: 700;
+    font-size: .9rem;
+    margin-bottom: .15rem;
+  }
+
+  .ach-desc {
+    color: var(--text-dim);
+    font-size: .78rem;
+    line-height: 1.5;
+  }
+
+  .ach-progress {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  .ach-progress-bar {
+    height: 4px;
+    border-radius: 99px;
+    background: var(--bg-raised);
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .ach-progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--purple-600), var(--purple-400));
+  }
+
+  /* ── Complete banner ── */
+  .complete-banner {
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: var(--radius);
+    padding: 2rem;
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .complete-banner .c-emoji { font-size: 2.5rem; margin-bottom: .75rem; }
+  .complete-banner h2 { font-size: 1.2rem; font-weight: 700; color: #34d399; margin-bottom: .3rem; }
+  .complete-banner p { color: var(--text-dim); font-size: .88rem; }
+</style>
+
+<!-- Header -->
+<div class="dash-header animate-in">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Your progress for <strong>{{ role.name }}</strong></p>
+  </div>
+  <a class="btn btn-outline" href="{% url 'roadmap' %}">Go to roadmap →</a>
+</div>
+
+<!-- Stats -->
+<div class="stats-row animate-in delay-1">
+  <div class="stat-card">
+    <div class="stat-val">{{ user_stats.total_points }}</div>
+    <div class="stat-lbl">Points</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{{ user_stats.current_streak }}</div>
+    <div class="stat-lbl">Day Streak</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{{ percent }}%</div>
+    <div class="stat-lbl">Complete</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{{ completed_steps }}</div>
+    <div class="stat-lbl">Done</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{{ total_steps }}</div>
+    <div class="stat-lbl">Total</div>
+  </div>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-row animate-in delay-1">
+  <div class="progress-track" style="height:10px;">
+    <div class="progress-fill" style="width: {{ percent }}%"></div>
+  </div>
+  <div class="pct-label">{{ percent }}%</div>
+</div>
+
+<!-- Next step -->
+{% if next_step %}
+  <div class="section-label animate-in delay-2">Next up</div>
+  <div class="next-card animate-in delay-2">
+    <div class="next-card-top">
+      <div>
+        <div class="next-eyebrow">{{ next_step.step.level }}</div>
+        <div class="next-title">{{ next_step.step.title }}</div>
+        {% if next_step.step.description %}
+          <div class="next-desc">{{ next_step.step.description }}</div>
+        {% endif %}
+      </div>
+      <span class="badge badge-purple">▶ Unlocked</span>
+    </div>
+
+    {% if next_step.required_resources %}
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.5rem;">
+        Start with
+      </div>
+      <div class="resource-links">
+        {% for sr in next_step.required_resources %}
+          <a class="resource-link-item" href="{{ sr.resource.url }}" target="_blank" rel="noopener">
+            <span>📖</span>
+            {{ sr.resource.title }}
+            <span class="r-arrow">↗</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="complete-banner animate-in delay-2">
+    <div class="c-emoji">🏆</div>
+    <h2>Path complete!</h2>
+    <p>You've finished everything for this role. Impressive work!</p>
+    <div style="margin-top: 1.5rem;">
+      <a href="{% url 'role_select' %}" class="btn btn-primary">Choose New Role →</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Achievements -->
+<div class="section-label animate-in delay-3">Achievements</div>
+<div class="ach-list animate-in delay-3">
+  {% for a in achievements %}
+    <div class="ach-item {% if a.unlocked %}unlocked{% else %}locked{% endif %}">
+      <div class="ach-icon">
+        {% if a.unlocked %}🏅{% else %}🔒{% endif %}
+      </div>
+      <div class="ach-body">
+        <div class="ach-title">{{ a.title }}</div>
+        <div class="ach-desc">{{ a.description }}</div>
+        {% if a.progress_text %}
+          <div class="ach-progress">{{ a.progress_text }}</div>
+        {% endif %}
+      </div>
+      {% if a.unlocked %}
+        <span class="badge badge-success">Unlocked</span>
+      {% else %}
+        <span class="badge badge-muted">Locked</span>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div style="color:var(--muted);font-size:.85rem;padding:.5rem 0;">
+      No achievements yet — keep going!
+    </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

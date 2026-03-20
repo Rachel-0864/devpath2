@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - DevPath{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Hero ── */
+  .hero {
+    padding: 4rem 0 3.5rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(139,92,246,0.12);
+    border: 1px solid rgba(139,92,246,0.3);
+    color: var(--purple-400);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--purple-400) 0%, #818cf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    max-width: 500px;
+    margin: 0 auto 2rem;
+    line-height: 1.7;
+  }
+
+  .hero-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ── Steps ── */
+  .how-section {
+    margin: 3.5rem 0;
+  }
+
+  .how-section .section-label {
+    text-align: center;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .how-step {
+    background: var(--bg-card);
+    padding: 1.5rem 1.25rem;
+    position: relative;
+    transition: background .2s;
+  }
+
+  .how-step:hover { background: var(--bg-raised); }
+
+  .how-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--purple-400);
+    letter-spacing: .06em;
+    margin-bottom: .75rem;
+  }
+
+  .how-icon { font-size: 1.6rem; margin-bottom: .6rem; }
+
+  .how-step h3 {
+    font-size: .95rem;
+    font-weight: 700;
+    margin-bottom: .35rem;
+  }
+
+  .how-step p {
+    color: var(--text-dim);
+    font-size: .8rem;
+    line-height: 1.6;
+  }
+
+  /* ── Divider ── */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 3rem 0 1.5rem;
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+  }
+
+  .section-divider::before,
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Role cards ── */
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+
+  .role-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    transition: border-color .25s, transform .25s, box-shadow .25s;
+    cursor: default;
+  }
+
+  .role-card:hover {
+    border-color: rgba(139,92,246,0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .role-icons {
+    font-size: 1.35rem;
+    margin-bottom: .9rem;
+    display: flex;
+    gap: 6px;
+  }
+
+  .role-card h3 {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: .4rem;
+  }
+
+  .role-card .role-summary {
+    color: var(--text-dim);
+    font-size: .82rem;
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .role-card .role-desc {
+    color: var(--text-dim);
+    font-size: .8rem;
+    line-height: 1.6;
+    margin-top: .5rem;
+  }
+
+  .role-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .role-tag {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .role-tech {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: .68rem;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+  }
+
+  /* ── CTA banner (logged-in) ── */
+  .cta-banner {
+    background: linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(99,102,241,0.08) 100%);
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: var(--radius);
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .cta-banner h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: .25rem; }
+  .cta-banner p { color: var(--text-dim); font-size: .85rem; }
+</style>
+
+<!-- Hero -->
+<div class="hero animate-in">
+  <div class="hero-eyebrow">🚀 Gamified Learning</div>
+  <h1>
+    Learn to code with<br>
+    <span class="highlight">structured roadmaps</span>
+  </h1>
+  <p>
+    Pick a role. Complete the required learning resources.
+    Unlock the next steps from Beginner to Advanced.
+  </p>
+
+  {% if not user.is_authenticated %}
+    <div class="hero-btns">
+      <a class="btn btn-primary" href="{% url 'register' %}">Create account →</a>
+      <a class="btn btn-ghost" href="{% url 'login' %}">Login</a>
+    </div>
+  {% else %}
+    <div class="hero-btns">
+      <a class="btn btn-primary" href="{% url 'roadmap' %}">Continue learning →</a>
+      <a class="btn btn-ghost" href="{% url 'dashboard' %}">Dashboard</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- How it works -->
+<div class="how-section animate-in delay-1">
+  <div class="section-label">How it works</div>
+  <div class="how-grid">
+    <div class="how-step">
+      <div class="how-num">01</div>
+      <div class="how-icon">🎯</div>
+      <h3>Choose a role</h3>
+      <p>Pick from Full-Stack, Python, Back-End, or Front-End developer paths.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">02</div>
+      <div class="how-icon">📚</div>
+      <h3>Start at Beginner</h3>
+      <p>Each step unlocks curated resources hand-picked for that level.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">03</div>
+      <div class="how-icon">✅</div>
+      <h3>Mark completed</h3>
+      <p>Finish a resource, mark it done. Complete all? Next step unlocks.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">04</div>
+      <div class="how-icon">🏆</div>
+      <h3>Earn achievements</h3>
+      <p>Collect badges and XP as you level up from Beginner to Advanced.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Role summaries -->
+<div class="section-divider animate-in delay-2">Career Paths</div>
+
+<div class="roles-grid animate-in delay-2">
+  {% for role in roles %}
+    <div class="role-card">
+      <div class="role-icons">
+        {% if 'Full' in role.name %}
+          🌐 ⚛️ 🗄️
+        {% elif 'Python' in role.name %}
+          🐍 ⚙️
+        {% elif 'Back' in role.name %}
+          ⚙️ 🗄️
+        {% else %}
+          🎨 ⚛️
+        {% endif %}
+      </div>
+
+      <h3>{{ role.name }}</h3>
+
+      {% if role.summary %}
+        <div class="role-summary">{{ role.summary }}</div>
+      {% endif %}
+
+      {% if role.description %}
+        <div class="role-desc">{{ role.description }}</div>
+      {% endif %}
+
+      <div class="role-footer">
+        <div class="role-tag">
+          {% if 'Full' in role.name %}
+            <span class="role-tech">HTML</span>
+            <span class="role-tech">JS</span>
+            <span class="role-tech">React</span>
+            <span class="role-tech">SQL</span>
+          {% elif 'Python' in role.name %}
+            <span class="role-tech">Python</span>
+            <span class="role-tech">Django</span>
+          {% elif 'Back' in role.name %}
+            <span class="role-tech">JS</span>
+            <span class="role-tech">Node</span>
+            <span class="role-tech">SQL</span>
+          {% else %}
+            <span class="role-tech">HTML</span>
+            <span class="role-tech">CSS</span>
+            <span class="role-tech">React</span>
+          {% endif %}
+        </div>
+        <span style="color:var(--muted);font-size:.8rem;">→</span>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Bottom CTA for logged-in users -->
+{% if user.is_authenticated %}
+  <div class="cta-banner animate-in delay-3" style="margin-top: 3rem;">
+    <div>
+      <h2>Ready to keep going?</h2>
+      <p>Pick up where you left off on your learning roadmap.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'roadmap' %}">Go to roadmap →</a>
+  </div>
+{% endif %}
+
+{% endblock %}
